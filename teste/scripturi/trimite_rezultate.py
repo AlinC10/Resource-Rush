@@ -76,7 +76,7 @@ def trimite_la_server(key, teste_trecute, teste_totale, scoruri_teste, github_in
         'commit_sha': github_info.get('commit_sha', 'unknown'),
         'run_id': github_info.get('run_id', 'unknown'),
         'actor': github_info.get('actor', 'unknown'),  # Cine a făcut push
-        'repository_owner': repository_owner,  # Proprietarul repository-ului
+        'repository_owner': github_info.get('repository_owner', 'unknown'),  # Proprietarul repository-ului
         'ref': github_info.get('ref', 'unknown')
     }
     
