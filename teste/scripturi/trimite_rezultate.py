@@ -33,13 +33,15 @@ def verifica_rulare_github():
     repository = os.getenv('GITHUB_REPOSITORY', '')
     # Extrage owner-ul repository-ului (primul element din "owner/repo")
     repository_owner = repository.split('/')[0] if '/' in repository else repository
+    # Actor-ul (cel care face push) este identificatorul unic, nu repository_owner
+    actor = os.getenv('GITHUB_ACTOR', '')
     
     github_info = {
         'repository': repository,
-        'repository_owner': repository_owner,  # Proprietarul repository-ului (identificator unic)
+        'repository_owner': repository_owner,  # Proprietarul repository-ului (template owner)
         'commit_sha': os.getenv('GITHUB_SHA'),
         'run_id': os.getenv('GITHUB_RUN_ID'),
-        'actor': os.getenv('GITHUB_ACTOR'),  # Username-ul care a facut push
+        'actor': actor,  # Username-ul care a facut push (identificator unic)
         'ref': os.getenv('GITHUB_REF')  # Branch
     }
     
@@ -56,12 +58,15 @@ def trimite_la_server(key, teste_trecute, teste_totale, scoruri_teste, github_in
     # Calculează scor total (suma tuturor scorurilor)
     scor_total = sum(scoruri_teste)
     
-    # Proprietarul repository-ului este identificatorul unic
-    repository_owner = github_info.get('repository_owner', github_info.get('actor', 'unknown'))
+    # Actor-ul (cel care face push) este identificatorul unic, nu repository_owner
+    actor = github_info.get('actor', 'unknown')
+    if not actor or actor == 'unknown':
+        # Fallback la repository_owner dacă actor nu e disponibil (nu ar trebui să se întâmple)
+        actor = github_info.get('repository_owner', 'unknown')
     
     # Construieste payload-ul
     payload = {
-        'github_username': repository_owner,  # Identificator unic (proprietarul repository-ului)
+        'github_username': actor,  # Identificator unic (cel care face push)
         'key': key,  # Cheia unică pentru editare nickname
         'teste_trecute': teste_trecute,
         'teste_totale': teste_totale,
@@ -77,7 +82,7 @@ def trimite_la_server(key, teste_trecute, teste_totale, scoruri_teste, github_in
     
     # Generează semnătură pentru validare
     # Hash: (key sau github_username) + commit_sha + shared_secret
-    signature_base = key if key else repository_owner
+    signature_base = key if key else actor
     signature_data = f"{signature_base}:{github_info.get('commit_sha', '')}:{SHARED_SECRET}"
     signature = hashlib.sha256(signature_data.encode()).hexdigest()
     
@@ -158,8 +163,8 @@ def main():
     print(f"   Teste trecute: {teste_trecute}/{teste_totale}")
     print(f"   Scor total: {scor_total}")
     print(f"   Repository: {github_info.get('repository', 'N/A')}")
-    print(f"   Proprietar: {github_info.get('repository_owner', 'N/A')}")
-    print(f"   Actor (push): {github_info.get('actor', 'N/A')}")
+    print(f"   Proprietar repo: {github_info.get('repository_owner', 'N/A')}")
+    print(f"   Actor (identificator unic): {github_info.get('actor', 'N/A')}")
     
     succes = trimite_la_server(key, teste_trecute, teste_totale, scoruri_teste, github_info, server_url)
     
