@@ -1,0 +1,45 @@
+name: Autograding
+
+on:
+  push:
+    branches: [ main, master ]
+  pull_request:
+    branches: [ main, master ]
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    
+    steps:
+    - name: Checkout repository
+      uses: actions/checkout@v3
+    
+    - name: Setup Python
+      uses: actions/setup-python@v4
+      with:
+        python-version: '3.x'
+    
+    - name: Install dependencies
+      run: |
+        pip install requests
+    
+    - name: Compile program
+      run: |
+        make build
+    
+    - name: Run all tests
+      run: |
+        python3 teste/scripturi/verifica.py all || true
+    
+    - name: Submit results to server
+      env:
+        SERVER_IP: "rezultate.eu"
+      run: |
+        if [ -f .test_results.txt ]; then
+          read TRECUTE TOTAL < .test_results.txt
+          python3 teste/scripturi/trimite_rezultate.py $TRECUTE $TOTAL "$SERVER_IP" || true
+          rm -f .test_results.txt
+        else
+          echo "Nu s-au gasit rezultate de test!"
+        fi
+

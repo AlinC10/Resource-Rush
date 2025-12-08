@@ -1,0 +1,170 @@
+#!/usr/bin/env python3
+"""
+Script pentru trimiterea rezultatelor testelor la server (GitHub Actions) - Tema 3
+
+Trimite punctajul la server doar daca ruleaza in GitHub Actions.
+"""
+
+import sys
+import json
+import os
+
+# Schimbă directorul de lucru la rădăcina proiectului
+os.chdir(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))))
+
+
+def citeste_key():
+    """Citeste cheia unica din fisierul key.txt (opțional)."""
+    try:
+        with open('teste/scripturi/key.txt', 'r') as f:
+            key = f.readline().strip()
+            return key if key else None
+    except FileNotFoundError:
+        return None
+
+
+def verifica_rulare_github():
+    """Verifica daca scriptul ruleaza in GitHub Actions."""
+    # GitHub Actions seteaza variabila CI si GITHUB_ACTIONS
+    if os.getenv('GITHUB_ACTIONS') != 'true':
+        return False, None
+    
+    # Obtine informatii GitHub (toate sunt publice, nu necesita secrets)
+    repository = os.getenv('GITHUB_REPOSITORY', '')
+    # Extrage owner-ul repository-ului (primul element din "owner/repo")
+    repository_owner = repository.split('/')[0] if '/' in repository else repository
+    
+    github_info = {
+        'repository': repository,
+        'repository_owner': repository_owner,  # Proprietarul repository-ului (identificator unic)
+        'commit_sha': os.getenv('GITHUB_SHA'),
+        'run_id': os.getenv('GITHUB_RUN_ID'),
+        'actor': os.getenv('GITHUB_ACTOR'),  # Username-ul care a facut push
+        'ref': os.getenv('GITHUB_REF')  # Branch
+    }
+    
+    return True, github_info
+
+
+def trimite_la_server(key, teste_trecute, teste_totale, scoruri_teste, github_info, server_url):
+    """Trimite rezultatele la server prin POST."""
+    import requests
+    import hashlib
+    
+    SHARED_SECRET = "tema3_poo_2025_secret_key"
+    
+    # Calculează scor total (suma tuturor scorurilor)
+    scor_total = sum(scoruri_teste)
+    
+    # Proprietarul repository-ului este identificatorul unic
+    repository_owner = github_info.get('repository_owner', github_info.get('actor', 'unknown'))
+    
+    # Construieste payload-ul
+    payload = {
+        'github_username': repository_owner,  # Identificator unic (proprietarul repository-ului)
+        'key': key,  # Cheia unică pentru editare nickname
+        'teste_trecute': teste_trecute,
+        'teste_totale': teste_totale,
+        'scoruri_teste': scoruri_teste,  # Lista cu scorurile pentru fiecare test (0 dacă a picat)
+        'scor_total': scor_total,  # Suma totală de scoruri
+        'repository': github_info.get('repository', 'unknown'),
+        'commit_sha': github_info.get('commit_sha', 'unknown'),
+        'run_id': github_info.get('run_id', 'unknown'),
+        'actor': github_info.get('actor', 'unknown'),  # Cine a făcut push
+        'repository_owner': repository_owner,  # Proprietarul repository-ului
+        'ref': github_info.get('ref', 'unknown')
+    }
+    
+    # Generează semnătură pentru validare
+    # Hash: (key sau github_username) + commit_sha + shared_secret
+    signature_base = key if key else repository_owner
+    signature_data = f"{signature_base}:{github_info.get('commit_sha', '')}:{SHARED_SECRET}"
+    signature = hashlib.sha256(signature_data.encode()).hexdigest()
+    
+    # Headers cu semnătură
+    headers = {
+        'Content-Type': 'application/json',
+        'X-GitHub-Signature': signature,
+        'X-GitHub-Event': 'classroom_test_tema3'
+    }
+    
+    try:
+        # Adaugă https:// daca nu exista
+        if not server_url.startswith('http'):
+            url = f"https://{server_url}/submit_score_tema3"
+        else:
+            url = f"{server_url}/submit_score_tema3"
+        
+        response = requests.post(url, json=payload, headers=headers, timeout=10)
+        
+        if response.status_code == 200:
+            result = response.json()
+            nickname = result.get('nickname', 'Unknown')
+            print(f"\n✓ Rezultate trimise cu succes la server!")
+            print(f"🎯 Nickname-ul tău: {nickname}")
+            print(f"   Vezi clasamentul pe: https://{server_url}/tema3")
+            return True
+        else:
+            print(f"\n✗ Eroare la trimitere: {response.status_code}")
+            try:
+                error_data = response.json()
+                print(f"   Detalii: {error_data.get('error', 'Unknown error')}")
+            except:
+                pass
+            return False
+    except requests.exceptions.RequestException as e:
+        print(f"\n✗ Eroare de conexiune la server: {e}")
+        return False
+
+
+def main():
+    if len(sys.argv) < 4:
+        print("Utilizare: python3 teste/scripturi/trimite_rezultate.py <teste_trecute> <teste_totale> <server_url>")
+        sys.exit(1)
+    
+    teste_trecute = int(sys.argv[1])
+    teste_totale = int(sys.argv[2])
+    server_url = sys.argv[3]
+    
+    # Citește scorurile testelor din fișier
+    scoruri_teste = []
+    try:
+        with open('.test_results.txt', 'r') as f:
+            lines = f.readlines()
+            if len(lines) >= 2:
+                scoruri_str = lines[1].strip().split()
+                scoruri_teste = [int(s) for s in scoruri_str]
+    except:
+        # Dacă nu poate citi scorurile, trimite listă goală
+        scoruri_teste = []
+    
+    # Citeste cheia unica (opțional - pentru editare nickname)
+    key = citeste_key()
+    if not key:
+        print("ℹ️  Nu există cheie în teste/scripturi/key.txt - nickname-ul va fi auto-generat")
+        print("   Pentru a edita nickname-ul, generează o cheie cu: bash teste/scripturi/genereaza_key.sh")
+    
+    # Verifica daca ruleaza in GitHub Actions
+    este_github, github_info = verifica_rulare_github()
+    
+    if not este_github:
+        print("\nℹ️  Rulare locala detectata - rezultatele NU vor fi trimise la server.")
+        print(f"   (Pentru trimitere, ruleaza in GitHub Actions cu push la repository)")
+        sys.exit(0)
+    
+    # Trimite rezultatele
+    scor_total = sum(scoruri_teste)
+    print(f"\n📤 Trimit rezultate")
+    print(f"   Teste trecute: {teste_trecute}/{teste_totale}")
+    print(f"   Scor total: {scor_total}")
+    print(f"   Repository: {github_info.get('repository', 'N/A')}")
+    print(f"   Proprietar: {github_info.get('repository_owner', 'N/A')}")
+    print(f"   Actor (push): {github_info.get('actor', 'N/A')}")
+    
+    succes = trimite_la_server(key, teste_trecute, teste_totale, scoruri_teste, github_info, server_url)
+    
+    sys.exit(0 if succes else 1)
+
+
+if __name__ == '__main__':
+    main()
