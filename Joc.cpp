@@ -69,7 +69,7 @@ void Joc::startJoc(std::istream &fisierIntrare, std::ostream &fisierIesire)
         this->runde--;
     }
     // fisierIesire << this->jucator.getPuncte();
-    this->harta.afisareBSF();
+    // this->harta.afisareBSF();
 }
 
 std::pair<std::string, std::pair<int, int>> Joc::strategieMiscare(std::pair<int, int> pozitiaCurenta)

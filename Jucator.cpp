@@ -52,14 +52,3 @@ int Jucator::getPuncte() const
 {
     return this->puncte;
 }
-
-void Jucator::strategieMiscare(std::pair<std::string, std::pair<int, int>> &miscare, Harta &harta)
-{
-    // logica miscarilor
-    // verifica sa am suficiente runde, altfel fug spre final
-    // prima data merg dupa multiplicator 3x, apoi 2x
-    // daca am jump aproape, il aleg si rulez BFS din nou
-    // altfel aleg punctul cu cea mai mare valoare
-    // T > D > J > puncte
-    // pana colectez multiplicatorul incerc sa evit cat mai multe puncte pe care le colectez dupa(test, s-ar putea sa nu mearga)
-}

@@ -80,6 +80,10 @@ int getScor(std::string valoare, bool jump)
 
 bool functieVerificare(Patrat &valoareaCeaMaiBuna, Patrat &patrat, int tipPunct, int runde, bool jump)
 {
+    if (tipPunct == -1 && patrat.getDistantaPunct(0) == 0)
+    {
+        return false;
+    }
     int scorCurent = getScor(valoareaCeaMaiBuna.valoare, jump);
     int scorNou = getScor(patrat.valoare, jump);
     if (tipPunct != -1)
@@ -117,6 +121,8 @@ bool functieVerificare(Patrat &valoareaCeaMaiBuna, Patrat &patrat, int tipPunct,
             return true;
         if (scorNou == scorCurent)
         {
+            if(distantaNoua < 4) // pentru a face robotul sa exploreze mai mult, sa nu se invarta in jurul punctului final
+                distantaNoua = 4;
             if (distantaCurenta > distantaNoua && distantaCurenta != -1 && distantaNoua != 0)
                 return true;
         }

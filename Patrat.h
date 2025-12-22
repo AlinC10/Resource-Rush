@@ -28,3 +28,5 @@ public:
 
     friend bool functieVerificare(Patrat& valoareaCeaMaiBuna, Patrat& patrat, int tipPunct, int runde, bool jump);
 };
+
+int getScor(std::string valoare, bool jump);
