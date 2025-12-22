@@ -85,6 +85,8 @@ std::pair<std::string, std::pair<int, int>> Joc::strategieMiscare(std::pair<int,
     Patrat patratCurent = this->harta.getPatrat(pozitiaCurenta);
     std::pair<std::vector<int>, std::vector<int>> directii = miscariPosibile(this->harta, this->jucator.getJump());
     std::string miscare = "WAIT";
+    std::pair<int, int> pozitiaAnterioara = this->harta.getPozitieAnterioara();
+    std::pair<int, int> punctFinal = this->harta.getPuncteImportante(0);
 
     if (this->runde <= patratCurent.getDistantaPunct(0) + 1)
     {

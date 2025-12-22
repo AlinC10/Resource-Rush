@@ -149,6 +149,9 @@ void Harta::BFS(std::pair<int, int> punctInitial, int tipPunct, bool jump)
             if (abs(distantaPas) == 2)
                 directia = (directiaX[i]) ? "orizontala" : "verticala";
 
+            if(tipPunct != 0 && std::pair<int, int> {pozitiaUrmatoareY, pozitiaUrmatoareX} == this->puncteImportante[0])
+                continue;
+
             if (pozitieValida(*this, pozitiaUrmatoareX, pozitiaUrmatoareY, directia, distantaPas) && this->patrate[pozitiaUrmatoareY][pozitiaUrmatoareX].getDistantaPunct(tipPunct) == -1)
             {
                 coadaPatrate.push({pozitiaUrmatoareY, pozitiaUrmatoareX});
@@ -203,11 +206,14 @@ std::string Harta::verificarePozitiiUrmatoare(std::pair<std::vector<int>, std::v
                 miscareCeaMaiBuna.second = {pozitiaUrmatoareY, pozitiaUrmatoareX};
                 miscareRealizata = true;
             }
-            else if(!miscareRealizata) // &&  this->pozitieAnterioara != miscareCeaMaiBuna.second)
-            {
+            else if(!miscareRealizata)
+            {    
+            if(pozitieAnterioara != std::pair<int, int> {pozitiaUrmatoareY, pozitiaUrmatoareX})
+                {
                 miscareCeaMaiBuna.first = this->patrate[pozitiaUrmatoareY][pozitiaUrmatoareX];
                 miscareCeaMaiBuna.second = {pozitiaUrmatoareY, pozitiaUrmatoareX};
-            }
+                }
+            } 
         }
     }
     std::string miscare = "WAIT";
@@ -242,3 +248,8 @@ void Harta::afisareBSF()
 }
 
 // daca ma aflu intr-o pozitie in care nu am drum spre punctul final, caut jump
+
+std::pair<int, int> Harta::getPozitieAnterioara() const
+{
+    return this->pozitieAnterioara;
+}

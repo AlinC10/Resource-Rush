@@ -72,7 +72,7 @@ int getScor(std::string valoare, bool jump)
     if (valoare == "D")
         return 500;
     if (valoare == "J")
-        return jump ? 0 : 50;
+        return jump ? 0 : 100;
     if (isdigit(valoare[0]))
         return stoi(valoare);
     return -1;
@@ -80,20 +80,22 @@ int getScor(std::string valoare, bool jump)
 
 bool functieVerificare(Patrat &valoareaCeaMaiBuna, Patrat &patrat, int tipPunct, int runde, bool jump)
 {
-    int distantaCurenta = valoareaCeaMaiBuna.distanteImportante[tipPunct];
-    int distantaNoua = patrat.distanteImportante[tipPunct];
-
     int scorCurent = getScor(valoareaCeaMaiBuna.valoare, jump);
     int scorNou = getScor(patrat.valoare, jump);
     if (tipPunct != -1)
     {
         int distantaCurenta = valoareaCeaMaiBuna.distanteImportante[tipPunct];
         int distantaNoua = patrat.distanteImportante[tipPunct];
-        if (valoareaCeaMaiBuna.valoare == "J" && tipPunct != 0)
-            return false;
 
-        if (tipPunct != 0 && patrat.valoare == "J")
-            return true;
+        if(tipPunct != 0)
+        {
+            if (valoareaCeaMaiBuna.valoare == "J")
+                return false;
+    
+            if (patrat.valoare == "J")
+                return true;
+
+        }
 
         if (distantaCurenta < distantaNoua && distantaCurenta != -1 || distantaNoua == -1)
             return false;
@@ -109,11 +111,13 @@ bool functieVerificare(Patrat &valoareaCeaMaiBuna, Patrat &patrat, int tipPunct,
     }
     else
     {
+        int distantaCurenta = valoareaCeaMaiBuna.distanteImportante[0];
+        int distantaNoua = patrat.distanteImportante[0];
         if (scorNou > scorCurent)
             return true;
         if (scorNou == scorCurent)
         {
-            if (distantaCurenta > distantaNoua && distantaCurenta != -1)
+            if (distantaCurenta > distantaNoua && distantaCurenta != -1 && distantaNoua != 0)
                 return true;
         }
     }

@@ -1,8 +1,6 @@
 #include "Joc.h"
 #include "fisier.h"
 
-// TODO: cand ajunge inconjurat de 0 nu stie unde sa se duca si asteapta si sa degeaba pana mai raman putin runde cand fuge spre final
-// TODO: daca are doar jump langa el nu stie ce sa faca si nu raspunde
 int main(int argc, char* argv[])
 {
     // if(argc != 3)
