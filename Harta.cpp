@@ -185,6 +185,7 @@ std::string Harta::verificarePozitiiUrmatoare(std::pair<std::vector<int>, std::v
     auto [directiaX, directiaY] = directii;
     Patrat patratCurent = this->patrate[pozitieCurenta.first][pozitieCurenta.second];
     std::pair<Patrat, std::pair<int, int>> miscareCeaMaiBuna = {patratCurent, pozitieCurenta};
+    bool miscareRealizata = false;
     for (int i = 0; i < directiaX.size(); i++)
     {
         int pozitiaUrmatoareX = pozitieCurenta.second + directiaX[i];
@@ -195,8 +196,19 @@ std::string Harta::verificarePozitiiUrmatoare(std::pair<std::vector<int>, std::v
             directia = (directiaX[i]) ? "orizontala" : "verticala";
 
         if (pozitieValida(*this, pozitiaUrmatoareX, pozitiaUrmatoareY, directia, distantaPas))
+        {
             if (functieVerificare(miscareCeaMaiBuna.first, this->patrate[pozitiaUrmatoareY][pozitiaUrmatoareX], tipPunct, runde, jump))
+            {    
+                miscareCeaMaiBuna.first = this->patrate[pozitiaUrmatoareY][pozitiaUrmatoareX];
                 miscareCeaMaiBuna.second = {pozitiaUrmatoareY, pozitiaUrmatoareX};
+                miscareRealizata = true;
+            }
+            if(!miscareRealizata)
+            {
+                miscareCeaMaiBuna.first = this->patrate[pozitiaUrmatoareY][pozitiaUrmatoareX];
+                miscareCeaMaiBuna.second = {pozitiaUrmatoareY, pozitiaUrmatoareX};
+            }
+        }
     }
     std::string miscare = "WAIT";
     if (pozitieCurenta != miscareCeaMaiBuna.second)

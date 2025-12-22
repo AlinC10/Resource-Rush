@@ -98,30 +98,19 @@ bool functieVerificare(Patrat &valoareaCeaMaiBuna, Patrat &patrat, int tipPunct,
         {
             if(tipPunct == 0 && runde - 1 < patrat.distanteImportante[tipPunct])
                 return false;
-            valoareaCeaMaiBuna.valoare = patrat.valoare;
             return true;
         }
-
         if (distantaCurenta == distantaNoua && scorNou > scorCurent)
-        {
-            valoareaCeaMaiBuna.valoare = patrat.valoare;
-            return true;
+                        return true;
         }
-    }
     else
     {
         if(scorNou > scorCurent)
-        {
-            valoareaCeaMaiBuna.valoare = patrat.valoare;
             return true;
-        }
         if(scorNou == scorCurent)
         {
             if(distantaCurenta > distantaNoua && distantaCurenta != -1)
-            {
-                valoareaCeaMaiBuna.valoare = patrat.valoare;
                 return true;
-            }
         }
     }
     return false;
