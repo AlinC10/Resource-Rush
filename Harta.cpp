@@ -203,7 +203,7 @@ std::string Harta::verificarePozitiiUrmatoare(std::pair<std::vector<int>, std::v
                 miscareCeaMaiBuna.second = {pozitiaUrmatoareY, pozitiaUrmatoareX};
                 miscareRealizata = true;
             }
-            if(!miscareRealizata)
+            else if(!miscareRealizata) // &&  this->pozitieAnterioara != miscareCeaMaiBuna.second)
             {
                 miscareCeaMaiBuna.first = this->patrate[pozitiaUrmatoareY][pozitiaUrmatoareX];
                 miscareCeaMaiBuna.second = {pozitiaUrmatoareY, pozitiaUrmatoareX};
@@ -212,7 +212,10 @@ std::string Harta::verificarePozitiiUrmatoare(std::pair<std::vector<int>, std::v
     }
     std::string miscare = "WAIT";
     if (pozitieCurenta != miscareCeaMaiBuna.second)
+    {
         miscare = "MOVE";
+        this->pozitieAnterioara = pozitieCurenta;
+    }
     pozitieCurenta = miscareCeaMaiBuna.second;
     return miscare;
 }
