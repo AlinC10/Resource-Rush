@@ -7,14 +7,13 @@ Harta::Harta()
         i = {-1, -1};
 }
 
+// === CITIRE === //
 std::istream &operator>>(std::istream &in, Harta &harta)
 {
     std::string buffer;
     in >> harta.puncteImportante[0].first >> harta.puncteImportante[0].second;
     in >> buffer;
-    harta.patrate.resize(harta.n);
-    for (int i = 0; i < harta.n; i++)
-        harta.patrate[i].resize(harta.m);
+    harta.patrate.resize(harta.n, std::vector<Patrat>(harta.m));
     for (int i = 0; i < harta.n; i++)
         for (int j = 0; j < harta.m; j++)
         {
@@ -29,17 +28,7 @@ std::istream &operator>>(std::istream &in, Harta &harta)
     return in;
 }
 
-std::ostream &operator<<(std::ostream &out, Harta &harta)
-{
-    for (int i = 0; i < harta.n; i++)
-    {
-        for (int j = 0; j < harta.m; j++)
-            out << harta.patrate[i][j].getValoare() << " ";
-        out << std::endl;
-    }
-    return out;
-}
-
+// === SETTERI === //
 void Harta::setN(int &n)
 {
     this->n = n;
@@ -61,6 +50,12 @@ void Harta::setPuncteImportante(int tipPunct)
         this->puncteImportante[tipPunct] = {-1, -1};
 }
 
+void Harta::setHartaGoala(bool hartaGoala)
+{
+    this->hartaGoala = hartaGoala;
+}
+
+// === GETTERI === //
 int Harta::getN() const
 {
     return n;
@@ -91,13 +86,12 @@ std::pair<int, int> Harta::getPuncteImportante(int tipPunct) const
     return puncteImportante[tipPunct];
 }
 
-int sign(int &numar)
+bool Harta::getHartaGoala() const
 {
-    if (numar == 0)
-        return 0;
-    return (numar > 0) ? 1 : -1;
+    return this->hartaGoala;
 }
 
+// === VERFICARE DACA POZITIA E VALIDA === //
 bool pozitieValida(Harta &harta, int &pozitieX, int &pozitieY, std::string directia, int distantaParcursa)
 {
     if (pozitieX < 0 || pozitieX >= harta.m || pozitieY < 0 || pozitieY >= harta.n)
@@ -119,23 +113,19 @@ bool pozitieValida(Harta &harta, int &pozitieX, int &pozitieY, std::string direc
     return true;
 }
 
-// bool Harta::pozitieVizitata(std::pair<int, int>& directii, int& tipPunct)
-// {
-//     return (this->patrate[directii.second][directii.first].getDistantaPunct(tipPunct) == -1) ? true : false;
-// }
-
+// === PARCURGEREA MATRICEI PENTRU A STABILI CEL MAI SCURT DRUM DE LA PUNCTELE IMPORTANTANTE SPRE ALTE PUNCTE === //
 void Harta::BFS(std::pair<int, int> punctInitial, int tipPunct, bool jump)
 {
     if (punctInitial.first == -1)
         return;
-    auto [directiaX, directiaY] = miscariPosibile(*this, jump); // cu ai
+    auto [directiaX, directiaY] = miscariPosibile(jump);
 
     int distantaPunct = 0;
     std::queue<std::pair<int, int>> coadaPatrate;
     coadaPatrate.push(punctInitial);
     this->patrate[punctInitial.first][punctInitial.second].setDistantaPunct(tipPunct, distantaPunct);
 
-    while (coadaPatrate.size())
+    while (!coadaPatrate.empty())
     {
         std::pair<int, int> punctCurent = coadaPatrate.front();
         coadaPatrate.pop();
@@ -149,7 +139,7 @@ void Harta::BFS(std::pair<int, int> punctInitial, int tipPunct, bool jump)
             if (abs(distantaPas) == 2)
                 directia = (directiaX[i]) ? "orizontala" : "verticala";
 
-            if(tipPunct != 0 && std::pair<int, int> {pozitiaUrmatoareY, pozitiaUrmatoareX} == this->puncteImportante[0])
+            if (tipPunct != 0 && std::pair<int, int>{pozitiaUrmatoareY, pozitiaUrmatoareX} == this->puncteImportante[0])
                 continue;
 
             if (pozitieValida(*this, pozitiaUrmatoareX, pozitiaUrmatoareY, directia, distantaPas) && this->patrate[pozitiaUrmatoareY][pozitiaUrmatoareX].getDistantaPunct(tipPunct) == -1)
@@ -159,15 +149,10 @@ void Harta::BFS(std::pair<int, int> punctInitial, int tipPunct, bool jump)
             }
         }
     }
-    // for(int i = 0; i < this->n; i++)
-    // {
-    //     for(int j = 0; j < this->m; j++)
-    //         std::cout<<this->patrate[i][j].getDistantaPunct(tipPunct)<<" ";
-    //     std::cout<<std::endl;
-    // }
 }
 
-std::pair<std::vector<int>, std::vector<int>> miscariPosibile(Harta &harta, bool jump)
+// === VERIFICARE POZITII IN CARE MA POT MISCA === //
+std::pair<std::vector<int>, std::vector<int>> miscariPosibile(bool jump)
 {
     std::vector<int> directiaX = {-1, 0, 0, 1};
     std::vector<int> directiaY = {0, 1, -1, 0};
@@ -183,9 +168,9 @@ std::pair<std::vector<int>, std::vector<int>> miscariPosibile(Harta &harta, bool
     return {directiaX, directiaY};
 }
 
-std::string Harta::verificarePozitiiUrmatoare(std::pair<std::vector<int>, std::vector<int>> &directii, std::pair<int, int> &pozitieCurenta, int tipPunct, int runde, bool jump)
+std::string Harta::verificarePozitiiVecine(std::pair<int, int> &pozitieCurenta, int tipPunct, bool jump)
 {
-    auto [directiaX, directiaY] = directii;
+    auto [directiaX, directiaY] = miscariPosibile(jump);
     Patrat patratCurent = this->patrate[pozitieCurenta.first][pozitieCurenta.second];
     std::pair<Patrat, std::pair<int, int>> miscareCeaMaiBuna = {patratCurent, pozitieCurenta};
     bool miscareRealizata = false;
@@ -200,40 +185,109 @@ std::string Harta::verificarePozitiiUrmatoare(std::pair<std::vector<int>, std::v
 
         if (pozitieValida(*this, pozitiaUrmatoareX, pozitiaUrmatoareY, directia, distantaPas))
         {
-            if (functieVerificare(miscareCeaMaiBuna.first, this->patrate[pozitiaUrmatoareY][pozitiaUrmatoareX], tipPunct, runde, jump))
-            {    
+            if (compararePozitii(miscareCeaMaiBuna.first, this->patrate[pozitiaUrmatoareY][pozitiaUrmatoareX], tipPunct, jump))
+            {
                 miscareCeaMaiBuna.first = this->patrate[pozitiaUrmatoareY][pozitiaUrmatoareX];
                 miscareCeaMaiBuna.second = {pozitiaUrmatoareY, pozitiaUrmatoareX};
                 miscareRealizata = true;
             }
-            else if(!miscareRealizata)
-            {    
-            if(pozitieAnterioara != std::pair<int, int> {pozitiaUrmatoareY, pozitiaUrmatoareX})
-                {
-                miscareCeaMaiBuna.first = this->patrate[pozitiaUrmatoareY][pozitiaUrmatoareX];
-                miscareCeaMaiBuna.second = {pozitiaUrmatoareY, pozitiaUrmatoareX};
-                }
-            } 
         }
     }
+    if (!miscareRealizata)
+        miscareCeaMaiBuna.second = BFSResurse(pozitieCurenta, jump);
     std::string miscare = "WAIT";
-    if (pozitieCurenta != miscareCeaMaiBuna.second)
+    if (pozitieCurenta != miscareCeaMaiBuna.second && miscareCeaMaiBuna.second != std::pair<int, int>{-1, -1})
     {
         miscare = "MOVE";
-        this->pozitieAnterioara = pozitieCurenta;
+        pozitieCurenta = miscareCeaMaiBuna.second;
     }
-    pozitieCurenta = miscareCeaMaiBuna.second;
     return miscare;
 }
 
-void Harta::reinitiaizareDistante()
+// x = pozitia.second ; y = pozitia.first
+// === Caut resurse in cazul in care nu am acces sau nu exista multiplicator si am suficiente runde === //
+std::pair<int, int> Harta::BFSResurse(std::pair<int, int> pozitieInitiala, bool jump)
+{
+    std::vector<std::vector<std::pair<int, int>>> parinti(this->n, std::vector<std::pair<int, int>>(this->m, {-2, -2}));
+    std::queue<std::pair<int, int>> coadaPatrate;
+    coadaPatrate.push(pozitieInitiala);
+    parinti[pozitieInitiala.first][pozitieInitiala.second] = {-1, -1}; // marchez pozitia de start
+    std::pair<int, int> patratValoros = {-1, -1};
+    auto [directiaX, directiaY] = miscariPosibile(jump);
+
+    while (!coadaPatrate.empty())
+    {
+        std::pair<int, int> pozitieCurenta = coadaPatrate.front();
+        coadaPatrate.pop();
+
+        if (pozitieCurenta != pozitieInitiala)
+        {
+            std::string valoare = this->patrate[pozitieCurenta.first][pozitieCurenta.second].getValoare();
+            bool patratValorosGasit = false;
+
+            if ((valoare == "J" && !jump) || (isdigit(valoare[0]) && stoi(valoare) != 0))
+                patratValorosGasit = true;
+
+            if (patratValorosGasit)
+            {
+                patratValoros = pozitieCurenta;
+                break;
+            }
+        }
+
+        for (int i = 0; i < directiaX.size(); i++)
+        {
+            int pozitiaUrmatoareX = pozitieCurenta.second + directiaX[i];
+            int pozitiaUrmatoareY = pozitieCurenta.first + directiaY[i];
+            int distantaPas = directiaX[i] + directiaY[i];
+
+            std::string directia = "";
+            if (abs(distantaPas) == 2)
+                directia = (directiaX[i]) ? "orizontala" : "verticala";
+
+            if (pozitieValida(*this, pozitiaUrmatoareX, pozitiaUrmatoareY, directia, distantaPas))
+            {
+                if (parinti[pozitiaUrmatoareY][pozitiaUrmatoareX].first == -2)
+                {
+                    parinti[pozitiaUrmatoareY][pozitiaUrmatoareX] = {pozitieCurenta.first, pozitieCurenta.second};
+                    coadaPatrate.push({pozitiaUrmatoareY, pozitiaUrmatoareX});
+                }
+            }
+        }
+    }
+
+    if (patratValoros.first == -1)
+        return {-1, -1};
+
+    std::pair<int, int> pas = patratValoros;
+    while (parinti[pas.first][pas.second] != pozitieInitiala)
+    {
+        pas = parinti[pas.first][pas.second];
+
+        if (pas.first == -1)
+            return {-1, -1};
+    }
+    return pas;
+}
+
+// === Initializez distantele catre punctele importante pentru fiecare patrat === //
+void Harta::initiaizareDistante()
 {
     for (int i = 0; i < this->n; i++)
         for (int j = 0; j < this->m; j++)
             this->patrate[i][j].initializareDistante();
 }
 
-void Harta::afisareBSF()
+// === FUNCTII AJUTATOARE === //
+int sign(int &numar)
+{
+    if (numar == 0)
+        return 0;
+    return (numar > 0) ? 1 : -1;
+}
+
+// === AFISARI(Debugging) === ///
+void Harta::afisareBFS()
 {
     for (int k = 0; k < 3; k++)
     {
@@ -247,9 +301,13 @@ void Harta::afisareBSF()
     }
 }
 
-// daca ma aflu intr-o pozitie in care nu am drum spre punctul final, caut jump
-
-std::pair<int, int> Harta::getPozitieAnterioara() const
+std::ostream &operator<<(std::ostream &out, Harta &harta)
 {
-    return this->pozitieAnterioara;
+    for (int i = 0; i < harta.n; i++)
+    {
+        for (int j = 0; j < harta.m; j++)
+            out << harta.patrate[i][j].getValoare() << " ";
+        out << std::endl;
+    }
+    return out;
 }

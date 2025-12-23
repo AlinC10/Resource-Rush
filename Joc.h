@@ -1,7 +1,6 @@
 #pragma once
 #include "Harta.h"
 #include "Jucator.h"
-#include "Adversar.h"
 #include <vector>
 
 class Joc
@@ -9,7 +8,7 @@ class Joc
     int runde;
     Harta harta;
     Jucator jucator;
-    Adversar adversar;
+    Jucator adversar;
 
 public:
     Joc();

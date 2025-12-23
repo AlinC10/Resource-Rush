@@ -8,12 +8,16 @@ Jucator::Jucator(std::pair<int, int> pozitie, int puncte, int multiplicator, boo
     this->jump = jump;
 }
 
+// === CITIRE DATE === //
 std::istream &operator>>(std::istream &in, Jucator &jucator)
 {
+    jucator.puncte = 0;
+    jucator.multiplicator = 1;
     in >> jucator.pozitie.first >> jucator.pozitie.second;
     return in;
 }
 
+// === Functie care colecteaza resursa si muta jucatorul/adversarul pe pozita noua === //
 int Jucator::miscare(std::pair<std::string, std::pair<int, int>> &miscare, Harta &harta) // 1 - nu mai exista multiplicator 3x
 {                                                                                        // 2 - nu mai exista multiplicator 2x
     if (miscare.first == "WAIT")                                                         // 0 - nu s-a intamplat nimic semnificativ
@@ -38,6 +42,7 @@ int Jucator::miscare(std::pair<std::string, std::pair<int, int>> &miscare, Harta
     return 0;
 }
 
+// === GETTERI === //
 bool Jucator::getJump() const
 {
     return jump;
@@ -51,4 +56,9 @@ std::pair<int, int> Jucator::getPozitie() const
 int Jucator::getPuncte() const
 {
     return this->puncte;
+}
+
+int Jucator::getMultiplicator() const
+{
+    return this->multiplicator;
 }

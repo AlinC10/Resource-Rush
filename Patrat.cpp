@@ -10,9 +10,10 @@ Patrat::Patrat()
 Patrat::Patrat(std::string &valoare, int distanta)
 {
     this->valoare = valoare;
-    this->initializareDistante();
+    this->initializareDistante(distanta);
 }
 
+// === SETTERI === //
 void Patrat::setDistantaFinal(int &distantaFinal)
 {
     this->distanteImportante[0] = distantaFinal;
@@ -38,6 +39,7 @@ void Patrat::setValoare(std::string valoareNoua)
     this->valoare = valoareNoua;
 }
 
+// === GETTERI === //
 int Patrat::getDistantaFinal() const
 {
     return distanteImportante[0];
@@ -53,79 +55,59 @@ std::string Patrat::getValoare() const
     return valoare;
 }
 
+int getScor(std::string valoare, bool jump) // functie pentru departajare in cazul in care distantele
+{                                           // fata de punct sunt egale
+    if (valoare == "T")
+        return 1000;
+    if (valoare == "D")
+        return 750;
+    if (valoare == "J")
+        return jump ? 0 : 500;
+    if (isdigit(valoare[0]))
+        return stoi(valoare);
+    return -1;
+}
+
+// functie care decide in ce casuta vecina sa se duca jucatorul pe traseul spre un punct important
+bool compararePozitii(Patrat &valoareaCeaMaiBuna, Patrat &patrat, int tipPunct, bool jump)
+{
+    if (tipPunct != -1)
+    {
+        int scorCurent = getScor(valoareaCeaMaiBuna.valoare, jump);
+        int scorNou = getScor(patrat.valoare, jump);
+        int distantaCurenta = valoareaCeaMaiBuna.distanteImportante[tipPunct];
+        int distantaNoua = patrat.distanteImportante[tipPunct];
+        if (tipPunct != 0)
+        {
+            if (valoareaCeaMaiBuna.valoare == "J")
+                return false;
+
+            if (scorNou > 100)
+                return true;
+        }
+
+        if ((distantaCurenta < distantaNoua && distantaCurenta != -1) || distantaNoua == -1)
+            return false;
+
+        if (distantaCurenta > distantaNoua && distantaNoua != -1)
+            return true;
+
+        if (distantaCurenta == distantaNoua && scorNou > scorCurent)
+            return true;
+    }
+    return false;
+}
+
+// === CITIRE DATE === //
 std::istream &operator>>(std::istream &in, Patrat &patrat)
 {
     in >> patrat.valoare;
     return in;
 }
 
-void Patrat::initializareDistante(int distante)
+// === Initializare distante catre punctele importante pentru fiecare patrat === //
+void Patrat::initializareDistante(int distanta)
 {
     for (auto &i : distanteImportante)
-        i = -1;
-}
-
-int getScor(std::string valoare, bool jump)
-{
-    if (valoare == "T")
-        return 1000;
-    if (valoare == "D")
-        return 500;
-    if (valoare == "J")
-        return jump ? 0 : 100;
-    if (isdigit(valoare[0]))
-        return stoi(valoare);
-    return -1;
-}
-
-bool functieVerificare(Patrat &valoareaCeaMaiBuna, Patrat &patrat, int tipPunct, int runde, bool jump)
-{
-    if (tipPunct == -1 && patrat.getDistantaPunct(0) == 0)
-    {
-        return false;
-    }
-    int scorCurent = getScor(valoareaCeaMaiBuna.valoare, jump);
-    int scorNou = getScor(patrat.valoare, jump);
-    if (tipPunct != -1)
-    {
-        int distantaCurenta = valoareaCeaMaiBuna.distanteImportante[tipPunct];
-        int distantaNoua = patrat.distanteImportante[tipPunct];
-
-        if(tipPunct != 0)
-        {
-            if (valoareaCeaMaiBuna.valoare == "J")
-                return false;
-    
-            if (patrat.valoare == "J")
-                return true;
-
-        }
-
-        if (distantaCurenta < distantaNoua && distantaCurenta != -1 || distantaNoua == -1)
-            return false;
-
-        if (distantaCurenta > distantaNoua && distantaNoua != -1)
-        {
-            if (tipPunct == 0 && runde - 1 < patrat.distanteImportante[tipPunct])
-                return false;
-            return true;
-        }
-        if (distantaCurenta == distantaNoua && scorNou > scorCurent)
-            return true;
-    }
-    else
-    {
-        int distantaCurenta = valoareaCeaMaiBuna.distanteImportante[0];
-        int distantaNoua = patrat.distanteImportante[0];
-        if (scorNou > scorCurent)
-            return true;
-        if (scorNou == scorCurent)
-        {
-            if(distantaNoua < 4) // pentru a face robotul sa exploreze mai mult, sa nu se invarta in jurul punctului final
-                distantaNoua = 4;
-            if (distantaCurenta > distantaNoua && distantaCurenta != -1 && distantaNoua != 0)
-                return true;
-        }
-    }
-    return false;
+        i = distanta;
 }

@@ -10,7 +10,7 @@
         "request": "launch",
         "program": "${workspaceFolder}/tema",
         "args": [
-            "${workspaceFolder}/teste/input/test15.txt",
+            "${workspaceFolder}/teste/input/test20.txt",
             "${workspaceFolder}/iesire.txt"
         ],
         "stopAtEntry": false,

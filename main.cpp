@@ -1,7 +1,7 @@
 #include "Joc.h"
 #include "fisier.h"
 
-int main(int argc, char* argv[])
+int main(int argc, char *argv[])
 {
     // if(argc != 3)
     // {
@@ -13,21 +13,20 @@ int main(int argc, char* argv[])
     // Joc joc;
     // fisierIntrare>>joc;
     // joc.calculDistante(false);
-    
+
     // std::ofstream fisierIesire;
     // deschidereFisier(argv[2], fisierIesire);
 
     // joc.startJoc(fisierIntrare, fisierIesire);
-    
+
     // fisierIntrare.close();
     // fisierIesire.close();
     // std::cout<<joc;
-    
-    // Pentru make test
+
     Joc joc;
-    std::cin>>joc;
+    std::cin >> joc;
     joc.calculDistante(false);
     joc.startJoc(std::cin, std::cout);
-    
+
     return 0;
 }

@@ -4,6 +4,7 @@ Joc::Joc()
 {
 }
 
+// === Calcul distante pentru fiecare punct important === //
 void Joc::calculDistante(bool jump)
 {
     this->harta.BFS(this->harta.getPuncteImportante(0), 0, jump);
@@ -11,6 +12,7 @@ void Joc::calculDistante(bool jump)
     this->harta.BFS(this->harta.getPuncteImportante(2), 2, jump);
 }
 
+// === CITIRE DATE === //
 std::istream &operator>>(std::istream &in, Joc &dateleJocului)
 {
     std::string buffer;
@@ -25,17 +27,7 @@ std::istream &operator>>(std::istream &in, Joc &dateleJocului)
     return in;
 }
 
-std::ostream &operator<<(std::ostream &out, Joc &dateleJocului)
-{
-    std::pair punctFinal = dateleJocului.harta.getPunctFinal();
-    out << "n = " << dateleJocului.harta.getN() << "\tm = " << dateleJocului.harta.getM() << "\trunde = " << dateleJocului.runde << std::endl;
-    out << "Punct final: " << punctFinal.first << punctFinal.second << std::endl
-        << std::endl;
-    out << "Harta" << std::endl;
-    out << dateleJocului.harta;
-    return out;
-}
-
+// === Functie in care citesc miscarile adversarului si aplic logica miscarilor la jucator === //
 void Joc::startJoc(std::istream &fisierIntrare, std::ostream &fisierIesire)
 {
     std::string buffer;
@@ -45,7 +37,7 @@ void Joc::startJoc(std::istream &fisierIntrare, std::ostream &fisierIesire)
     {
         if (!jumpActivat && this->jucator.getJump())
         {
-            this->harta.reinitiaizareDistante();
+            this->harta.initiaizareDistante();
             this->calculDistante(this->jucator.getJump());
             jumpActivat = true;
         }
@@ -60,16 +52,13 @@ void Joc::startJoc(std::istream &fisierIntrare, std::ostream &fisierIesire)
         else
             fisierIntrare >> miscare.second.first >> miscare.second.second;
         this->harta.setPuncteImportante(this->adversar.miscare(miscare, this->harta));
-        this->adversar.adaugareIstoricMiscari(miscare);
-        // if(this->jucator.getPozitie() == this->harta.getPuncteImportante[0])
         miscare = this->strategieMiscare(this->jucator.getPozitie());
         this->harta.setPuncteImportante(this->jucator.miscare(miscare, this->harta));
+
         fisierIesire
             << miscare.first << " " << miscare.second.first << " " << miscare.second.second << std::endl;
         this->runde--;
     }
-    // fisierIesire << this->jucator.getPuncte();
-    // this->harta.afisareBSF();
 }
 
 std::pair<std::string, std::pair<int, int>> Joc::strategieMiscare(std::pair<int, int> pozitiaCurenta)
@@ -80,29 +69,42 @@ std::pair<std::string, std::pair<int, int>> Joc::strategieMiscare(std::pair<int,
     // daca am jump aproape, il aleg si rulez BFS din nou
     // altfel aleg punctul cu cea mai mare valoare
     // T > D > J > puncte
-    // pana colectez multiplicatorul incerc sa evit cat mai multe puncte pe care le colectez dupa(test, s-ar putea sa nu mearga)
 
-    Patrat patratCurent = this->harta.getPatrat(pozitiaCurenta);
-    std::pair<std::vector<int>, std::vector<int>> directii = miscariPosibile(this->harta, this->jucator.getJump());
+    Patrat patratCurent;
+    if (!this->harta.getHartaGoala())
+        patratCurent = this->harta.getPatrat(pozitiaCurenta);
     std::string miscare = "WAIT";
-    std::pair<int, int> pozitiaAnterioara = this->harta.getPozitieAnterioara();
     std::pair<int, int> punctFinal = this->harta.getPuncteImportante(0);
+    bool jump = this->jucator.getJump();
+    int tipPunct = -1; // cazul default(cauta jump (daca nu are) sau cea mai buna resursa aproape)
 
-    if (this->runde <= patratCurent.getDistantaPunct(0) + 1)
-    {
-        miscare = this->harta.verificarePozitiiUrmatoare(directii, pozitiaCurenta, 0, this->runde, this->jucator.getJump());
-    }
+    if (this->runde <= patratCurent.getDistantaPunct(0) + 1 || this->harta.getHartaGoala()) // nu mai sunt suficiente runde sau harta e goala
+        tipPunct = 0;                                                                       // deci trebuie sa ma duc spre final
+
     else if (this->harta.getPuncteImportante(1).first != -1) // exista punct 3x
-    {
-        miscare = this->harta.verificarePozitiiUrmatoare(directii, pozitiaCurenta, 1, this->runde, this->jucator.getJump());
-    }
+        tipPunct = 1;
     else if (this->harta.getPuncteImportante(2).first != -1) // exista punct 2x
+        tipPunct = 2;
+
+    miscare = this->harta.verificarePozitiiVecine(pozitiaCurenta, tipPunct, jump);
+
+    if (miscare == "WAIT" && pozitiaCurenta != punctFinal)
     {
-        miscare = this->harta.verificarePozitiiUrmatoare(directii, pozitiaCurenta, 2, this->runde, this->jucator.getJump());
+        this->harta.setHartaGoala(true);
+        this->strategieMiscare(pozitiaCurenta); // ma duc spre final
     }
-    else // e punct cu puncte / jump
-    {
-        miscare = this->harta.verificarePozitiiUrmatoare(directii, pozitiaCurenta, -1, this->runde, this->jucator.getJump());
-    }
+
     return {miscare, pozitiaCurenta};
+}
+
+// === Afisare pentru debugging === //
+std::ostream &operator<<(std::ostream &out, Joc &dateleJocului)
+{
+    std::pair punctFinal = dateleJocului.harta.getPunctFinal();
+    out << "n = " << dateleJocului.harta.getN() << "\tm = " << dateleJocului.harta.getM() << "\trunde = " << dateleJocului.runde << std::endl;
+    out << "Punct final: " << punctFinal.first << punctFinal.second << std::endl
+        << std::endl;
+    out << "Harta" << std::endl;
+    out << dateleJocului.harta;
+    return out;
 }
