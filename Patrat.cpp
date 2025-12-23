@@ -68,6 +68,7 @@ int getScor(std::string valoare, bool jump) // functie pentru departajare in caz
     return -1;
 }
 
+
 // functie care decide in ce casuta vecina sa se duca jucatorul pe traseul spre un punct important
 bool compararePozitii(Patrat &valoareaCeaMaiBuna, Patrat &patrat, int tipPunct, bool jump)
 {
