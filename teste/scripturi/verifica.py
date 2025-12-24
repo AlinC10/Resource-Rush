@@ -106,10 +106,16 @@ class GameState:
         # Procesează celula
         if cell == 'J':
             self.has_jump = True
+            # Celula devine 0 (Jump se colectează)
+            self.matrix[new_x][new_y] = '0'
         elif cell == 'D':
             self.multiplier *= 2
+            # Celula devine 0 (D se colectează)
+            self.matrix[new_x][new_y] = '0'
         elif cell == 'T':
             self.multiplier *= 3
+            # Celula devine 0 (T se colectează)
+            self.matrix[new_x][new_y] = '0'
         elif cell.isdigit() and cell != '0':
             # Colectează resursă
             value = int(cell)
