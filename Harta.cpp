@@ -209,6 +209,7 @@ std::string Harta::verificarePozitiiVecine(std::pair<int, int> &pozitieCurenta, 
 std::pair<int, int> Harta::BFSResurse(std::pair<int, int> pozitieInitiala, bool jump)
 {
     std::vector<std::vector<std::pair<int, int>>> parinti(this->n, std::vector<std::pair<int, int>>(this->m, {-2, -2}));
+    parinti.resize(this->n, std::vector<std::pair<int, int>>(this->m, {-2, -2}));
     std::queue<std::pair<int, int>> coadaPatrate;
     coadaPatrate.push(pozitieInitiala);
     parinti[pozitieInitiala.first][pozitieInitiala.second] = {-1, -1}; // marchez pozitia de start
