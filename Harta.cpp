@@ -130,7 +130,7 @@ void Harta::BFS(std::pair<int, int> punctInitial, int tipPunct, bool jump)
         std::pair<int, int> punctCurent = coadaPatrate.front();
         coadaPatrate.pop();
         distantaPunct = this->patrate[punctCurent.first][punctCurent.second].getDistantaPunct(tipPunct) + 1;
-        for (int i = 0; i < directiaX.size(); i++)
+        for (unsigned int i = 0; i < directiaX.size(); i++)
         {
             int pozitiaUrmatoareX = punctCurent.second + directiaX[i];
             int pozitiaUrmatoareY = punctCurent.first + directiaY[i];
@@ -174,7 +174,7 @@ std::string Harta::verificarePozitiiVecine(std::pair<int, int> &pozitieCurenta, 
     Patrat patratCurent = this->patrate[pozitieCurenta.first][pozitieCurenta.second];
     std::pair<Patrat, std::pair<int, int>> miscareCeaMaiBuna = {patratCurent, pozitieCurenta};
     bool miscareRealizata = false;
-    for (int i = 0; i < directiaX.size(); i++)
+    for (unsigned int i = 0; i < directiaX.size(); i++)
     {
         int pozitiaUrmatoareX = pozitieCurenta.second + directiaX[i];
         int pozitiaUrmatoareY = pozitieCurenta.first + directiaY[i];
@@ -235,7 +235,7 @@ std::pair<int, int> Harta::BFSResurse(std::pair<int, int> pozitieInitiala, bool 
             }
         }
 
-        for (int i = 0; i < directiaX.size(); i++)
+        for (unsigned int i = 0; i < directiaX.size(); i++)
         {
             int pozitiaUrmatoareX = pozitieCurenta.second + directiaX[i];
             int pozitiaUrmatoareY = pozitieCurenta.first + directiaY[i];
