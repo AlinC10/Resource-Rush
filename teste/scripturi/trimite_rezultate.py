@@ -8,6 +8,9 @@ Trimite punctajul la server doar daca ruleaza in GitHub Actions.
 import sys
 import json
 import os
+import subprocess
+import urllib.request
+import urllib.parse
 
 # Schimbă directorul de lucru la rădăcina proiectului
 os.chdir(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))))
@@ -23,6 +26,101 @@ def citeste_key():
         return None
 
 
+def gaseste_username_anterior(actor_curent, repository):
+    """Caută în istoricul Git un username GitHub real diferit de actor_curent.
+    Folosește git log local + GitHub API cu GITHUB_TOKEN pentru repository-uri private.
+    Ignoră bot-urile GitHub (web-flow, dependabot, etc.)."""
+    # Lista de bot-uri GitHub cunoscute de ignorat
+    bot_usernames = {'web-flow', 'dependabot', 'dependabot[bot]', 'github-actions[bot]', 'renovate', 'renovate[bot]'}
+    
+    try:
+        # Extrage owner și repo din repository string
+        if '/' not in repository:
+            return None
+        owner, repo = repository.split('/', 1)
+        
+        # Obține SHA-urile commit-urilor din git log local
+        # În GitHub Actions, după checkout, istoricul local este disponibil (chiar dacă e shallow)
+        result = subprocess.run(
+            ['git', 'log', '--format=%H', '-50', '--all'],
+            capture_output=True,
+            text=True,
+            timeout=5,
+            cwd=os.getcwd()
+        )
+        if result.returncode != 0:
+            print(f"   Git log failed: {result.stderr.strip()}")
+            return None
+        
+        commit_shas = [line.strip() for line in result.stdout.strip().split('\n') if line.strip()]
+        if not commit_shas:
+            print(f"   Nu s-au găsit commit-uri în istoricul local")
+            return None
+        
+        print(f"   Găsite {len(commit_shas)} commit-uri în istoricul local")
+        
+        # Folosește GITHUB_TOKEN (disponibil automat în GitHub Actions)
+        # Încearcă mai multe variante pentru a găsi token-ul
+        github_token = os.getenv('GITHUB_TOKEN') or os.getenv('INPUT_GITHUB_TOKEN')
+        if not github_token:
+            # În GitHub Actions, token-ul poate fi disponibil automat dacă sunt permisiuni
+            # Dar uneori trebuie setat explicit în workflow
+            print(f"   GITHUB_TOKEN nu este disponibil - nu pot accesa API-ul pentru repository-uri private")
+            print(f"   Verifică dacă workflow-ul are permisiuni și GITHUB_TOKEN setat în env")
+            return None
+        
+        # Caută în commit-uri folosind GitHub API cu token pentru repository-uri private
+        for commit_sha in commit_shas:
+            try:
+                # Folosește GitHub API pentru a obține informații despre commit
+                api_url = f"https://api.github.com/repos/{owner}/{repo}/commits/{commit_sha}"
+                req = urllib.request.Request(api_url)
+                req.add_header('Accept', 'application/vnd.github.v3+json')
+                req.add_header('Authorization', f'Bearer {github_token}')
+                
+                with urllib.request.urlopen(req, timeout=10) as response:
+                    if response.status == 200:
+                        commit_data = json.loads(response.read().decode())
+                        
+                        # Verifică author (cel care a făcut commit-ul)
+                        author = commit_data.get('author')
+                        if author:
+                            # Verifică dacă este bot
+                            if author.get('type') == 'Bot':
+                                continue
+                            username = author.get('login')
+                            if username and username != actor_curent and username not in bot_usernames:
+                                print(f"   Găsit username GitHub real (author) din commit {commit_sha[:7]}: {username}")
+                                return username
+                        
+                        # Verifică committer (cel care a făcut push-ul)
+                        committer = commit_data.get('committer')
+                        if committer:
+                            # Verifică dacă este bot
+                            if committer.get('type') == 'Bot':
+                                continue
+                            username = committer.get('login')
+                            if username and username != actor_curent and username not in bot_usernames:
+                                print(f"   Găsit username GitHub real (committer) din commit {commit_sha[:7]}: {username}")
+                                return username
+                    elif response.status == 404:
+                        # Commit-ul poate să nu fie accesibil
+                        continue
+                    else:
+                        print(f"   API returned status {response.status} for commit {commit_sha[:7]}")
+            except urllib.error.HTTPError as e:
+                if e.code == 404:
+                    continue
+                # Pentru alte erori, continuă cu următorul commit
+                continue
+            except Exception as e:
+                # Continuă cu următorul commit dacă acesta eșuează
+                continue
+    except Exception as e:
+        print(f"   Eroare la căutarea username-ului: {e}")
+    return None
+
+
 def verifica_rulare_github():
     """Verifica daca scriptul ruleaza in GitHub Actions."""
     # GitHub Actions seteaza variabila CI si GITHUB_ACTIONS
@@ -35,6 +133,16 @@ def verifica_rulare_github():
     repository_owner = repository.split('/')[0] if '/' in repository else repository
     # Actor-ul (cel care face push) este identificatorul unic, nu repository_owner
     actor = os.getenv('GITHUB_ACTOR', '')
+    
+    # Dacă actor-ul este "Trifuu", caută un username diferit în push-urile anterioare
+    if actor == 'Trifuu':
+        username_alternativ = gaseste_username_anterior(actor, repository)
+        if username_alternativ:
+            print(f"⚠️  Detectat push de la 'Trifuu' - folosesc username alternativ: {username_alternativ}")
+            actor = username_alternativ
+        else:
+            print(f"⚠️  Detectat push de la 'Trifuu' - nu s-a găsit username alternativ în istoric")
+            print(f"   Repository: {repository}")
     
     github_info = {
         'repository': repository,
