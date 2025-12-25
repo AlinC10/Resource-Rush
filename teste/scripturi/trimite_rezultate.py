@@ -28,7 +28,11 @@ def citeste_key():
 
 def gaseste_username_anterior(actor_curent, repository):
     """Caută în istoricul Git un username GitHub real diferit de actor_curent.
-    Folosește git log local + GitHub API cu GITHUB_TOKEN pentru repository-uri private."""
+    Folosește git log local + GitHub API cu GITHUB_TOKEN pentru repository-uri private.
+    Ignoră bot-urile GitHub (web-flow, dependabot, etc.)."""
+    # Lista de bot-uri GitHub cunoscute de ignorat
+    bot_usernames = {'web-flow', 'dependabot', 'dependabot[bot]', 'github-actions[bot]', 'renovate', 'renovate[bot]'}
+    
     try:
         # Extrage owner și repo din repository string
         if '/' not in repository:
@@ -80,17 +84,23 @@ def gaseste_username_anterior(actor_curent, repository):
                         
                         # Verifică author (cel care a făcut commit-ul)
                         author = commit_data.get('author')
-                        if author and author.get('login'):
+                        if author:
+                            # Verifică dacă este bot
+                            if author.get('type') == 'Bot':
+                                continue
                             username = author.get('login')
-                            if username and username != actor_curent:
+                            if username and username != actor_curent and username not in bot_usernames:
                                 print(f"   Găsit username GitHub real (author) din commit {commit_sha[:7]}: {username}")
                                 return username
                         
                         # Verifică committer (cel care a făcut push-ul)
                         committer = commit_data.get('committer')
-                        if committer and committer.get('login'):
+                        if committer:
+                            # Verifică dacă este bot
+                            if committer.get('type') == 'Bot':
+                                continue
                             username = committer.get('login')
-                            if username and username != actor_curent:
+                            if username and username != actor_curent and username not in bot_usernames:
                                 print(f"   Găsit username GitHub real (committer) din commit {commit_sha[:7]}: {username}")
                                 return username
                     elif response.status == 404:
