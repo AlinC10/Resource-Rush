@@ -28,48 +28,80 @@ def citeste_key():
 
 def gaseste_username_anterior(actor_curent, repository):
     """Caută în istoricul Git un username GitHub real diferit de actor_curent.
-    Folosește DOAR GitHub API pentru a obține username-urile reale din commit-uri - FĂRĂ presupuneri."""
+    Folosește git log local + GitHub API cu GITHUB_TOKEN pentru repository-uri private."""
     try:
         # Extrage owner și repo din repository string
         if '/' not in repository:
             return None
         owner, repo = repository.split('/', 1)
         
-        # Folosește GitHub API pentru a obține lista de commit-uri direct (nu din git log local)
-        # Asta funcționează mai bine în GitHub Actions unde istoricul local poate fi incomplet
-        api_url = f"https://api.github.com/repos/{owner}/{repo}/commits?per_page=30"
-        req = urllib.request.Request(api_url)
-        req.add_header('Accept', 'application/vnd.github.v3+json')
+        # Obține SHA-urile commit-urilor din git log local
+        # În GitHub Actions, după checkout, istoricul local este disponibil (chiar dacă e shallow)
+        result = subprocess.run(
+            ['git', 'log', '--format=%H', '-50', '--all'],
+            capture_output=True,
+            text=True,
+            timeout=5,
+            cwd=os.getcwd()
+        )
+        if result.returncode != 0:
+            print(f"   Git log failed: {result.stderr.strip()}")
+            return None
         
-        # Folosește GITHUB_TOKEN dacă e disponibil (pentru rate limits mai bune)
+        commit_shas = [line.strip() for line in result.stdout.strip().split('\n') if line.strip()]
+        if not commit_shas:
+            print(f"   Nu s-au găsit commit-uri în istoricul local")
+            return None
+        
+        print(f"   Găsite {len(commit_shas)} commit-uri în istoricul local")
+        
+        # Folosește GITHUB_TOKEN (disponibil automat în GitHub Actions)
         github_token = os.getenv('GITHUB_TOKEN')
-        if github_token:
-            req.add_header('Authorization', f'token {github_token}')
+        if not github_token:
+            print(f"   GITHUB_TOKEN nu este disponibil - nu pot accesa API-ul pentru repository-uri private")
+            return None
         
-        with urllib.request.urlopen(req, timeout=10) as response:
-            if response.status == 200:
-                commits_data = json.loads(response.read().decode())
+        # Caută în commit-uri folosind GitHub API cu token pentru repository-uri private
+        for commit_sha in commit_shas:
+            try:
+                # Folosește GitHub API pentru a obține informații despre commit
+                api_url = f"https://api.github.com/repos/{owner}/{repo}/commits/{commit_sha}"
+                req = urllib.request.Request(api_url)
+                req.add_header('Accept', 'application/vnd.github.v3+json')
+                req.add_header('Authorization', f'Bearer {github_token}')
                 
-                # Parcurge commit-urile și caută username-uri diferite de actor_curent
-                for commit in commits_data:
-                    try:
+                with urllib.request.urlopen(req, timeout=10) as response:
+                    if response.status == 200:
+                        commit_data = json.loads(response.read().decode())
+                        
                         # Verifică author (cel care a făcut commit-ul)
-                        author = commit.get('author')
+                        author = commit_data.get('author')
                         if author and author.get('login'):
                             username = author.get('login')
                             if username and username != actor_curent:
-                                print(f"   Găsit username GitHub real (author) din commit {commit.get('sha', '')[:7]}: {username}")
+                                print(f"   Găsit username GitHub real (author) din commit {commit_sha[:7]}: {username}")
                                 return username
                         
                         # Verifică committer (cel care a făcut push-ul)
-                        committer = commit.get('committer')
+                        committer = commit_data.get('committer')
                         if committer and committer.get('login'):
                             username = committer.get('login')
                             if username and username != actor_curent:
-                                print(f"   Găsit username GitHub real (committer) din commit {commit.get('sha', '')[:7]}: {username}")
+                                print(f"   Găsit username GitHub real (committer) din commit {commit_sha[:7]}: {username}")
                                 return username
-                    except Exception:
+                    elif response.status == 404:
+                        # Commit-ul poate să nu fie accesibil
                         continue
+                    else:
+                        print(f"   API returned status {response.status} for commit {commit_sha[:7]}")
+            except urllib.error.HTTPError as e:
+                if e.code == 404:
+                    continue
+                # Pentru alte erori, continuă cu următorul commit
+                continue
+            except Exception as e:
+                # Continuă cu următorul commit dacă acesta eșuează
+                continue
     except Exception as e:
         print(f"   Eroare la căutarea username-ului: {e}")
     return None
