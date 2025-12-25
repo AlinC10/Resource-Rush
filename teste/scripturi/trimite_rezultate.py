@@ -30,56 +30,48 @@ def gaseste_username_anterior(actor_curent, repository):
     """Caută în istoricul Git un username GitHub real diferit de actor_curent.
     Folosește DOAR GitHub API pentru a obține username-urile reale din commit-uri - FĂRĂ presupuneri."""
     try:
-        # Obține SHA-urile ultimelor 50 de commit-uri
-        result = subprocess.run(
-            ['git', 'log', '--format=%H', '-50'],
-            capture_output=True,
-            text=True,
-            timeout=5,
-            cwd=os.getcwd()
-        )
-        if result.returncode != 0:
-            return None
-        
-        commit_shas = [line.strip() for line in result.stdout.strip().split('\n') if line.strip()]
-        
         # Extrage owner și repo din repository string
         if '/' not in repository:
             return None
         owner, repo = repository.split('/', 1)
         
-        # Caută în commit-uri folosind GitHub API - DOAR username-uri reale din API
-        for commit_sha in commit_shas:
-            try:
-                # Folosește GitHub API pentru a obține informații despre commit
-                api_url = f"https://api.github.com/repos/{owner}/{repo}/commits/{commit_sha}"
-                req = urllib.request.Request(api_url)
-                req.add_header('Accept', 'application/vnd.github.v3+json')
+        # Folosește GitHub API pentru a obține lista de commit-uri direct (nu din git log local)
+        # Asta funcționează mai bine în GitHub Actions unde istoricul local poate fi incomplet
+        api_url = f"https://api.github.com/repos/{owner}/{repo}/commits?per_page=30"
+        req = urllib.request.Request(api_url)
+        req.add_header('Accept', 'application/vnd.github.v3+json')
+        
+        # Folosește GITHUB_TOKEN dacă e disponibil (pentru rate limits mai bune)
+        github_token = os.getenv('GITHUB_TOKEN')
+        if github_token:
+            req.add_header('Authorization', f'token {github_token}')
+        
+        with urllib.request.urlopen(req, timeout=10) as response:
+            if response.status == 200:
+                commits_data = json.loads(response.read().decode())
                 
-                with urllib.request.urlopen(req, timeout=5) as response:
-                    if response.status == 200:
-                        commit_data = json.loads(response.read().decode())
-                        
+                # Parcurge commit-urile și caută username-uri diferite de actor_curent
+                for commit in commits_data:
+                    try:
                         # Verifică author (cel care a făcut commit-ul)
-                        author = commit_data.get('author')
+                        author = commit.get('author')
                         if author and author.get('login'):
                             username = author.get('login')
                             if username and username != actor_curent:
-                                print(f"   Găsit username GitHub real (author) din commit {commit_sha[:7]}: {username}")
+                                print(f"   Găsit username GitHub real (author) din commit {commit.get('sha', '')[:7]}: {username}")
                                 return username
                         
                         # Verifică committer (cel care a făcut push-ul)
-                        committer = commit_data.get('committer')
+                        committer = commit.get('committer')
                         if committer and committer.get('login'):
                             username = committer.get('login')
                             if username and username != actor_curent:
-                                print(f"   Găsit username GitHub real (committer) din commit {commit_sha[:7]}: {username}")
+                                print(f"   Găsit username GitHub real (committer) din commit {commit.get('sha', '')[:7]}: {username}")
                                 return username
-            except Exception as e:
-                # Continuă cu următorul commit dacă acesta eșuează
-                continue
+                    except Exception:
+                        continue
     except Exception as e:
-        pass
+        print(f"   Eroare la căutarea username-ului: {e}")
     return None
 
 
