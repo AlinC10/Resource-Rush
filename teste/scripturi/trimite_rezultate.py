@@ -56,9 +56,13 @@ def gaseste_username_anterior(actor_curent, repository):
         print(f"   Găsite {len(commit_shas)} commit-uri în istoricul local")
         
         # Folosește GITHUB_TOKEN (disponibil automat în GitHub Actions)
-        github_token = os.getenv('GITHUB_TOKEN')
+        # Încearcă mai multe variante pentru a găsi token-ul
+        github_token = os.getenv('GITHUB_TOKEN') or os.getenv('INPUT_GITHUB_TOKEN')
         if not github_token:
+            # În GitHub Actions, token-ul poate fi disponibil automat dacă sunt permisiuni
+            # Dar uneori trebuie setat explicit în workflow
             print(f"   GITHUB_TOKEN nu este disponibil - nu pot accesa API-ul pentru repository-uri private")
+            print(f"   Verifică dacă workflow-ul are permisiuni și GITHUB_TOKEN setat în env")
             return None
         
         # Caută în commit-uri folosind GitHub API cu token pentru repository-uri private
