@@ -9,6 +9,8 @@ import sys
 import json
 import os
 import subprocess
+import urllib.request
+import urllib.parse
 
 # Schimbă directorul de lucru la rădăcina proiectului
 os.chdir(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))))
@@ -24,28 +26,59 @@ def citeste_key():
         return None
 
 
-def gaseste_username_anterior(actor_curent):
-    """Caută în istoricul Git un username diferit de actor_curent.
-    Caută în autorii commit-urilor (numele GitHub, nu email-urile)."""
+def gaseste_username_anterior(actor_curent, repository):
+    """Caută în istoricul Git un username GitHub real diferit de actor_curent.
+    Folosește DOAR GitHub API pentru a obține username-urile reale din commit-uri - FĂRĂ presupuneri."""
     try:
-        # Obține ultimele 50 de commit-uri cu autorii lor (numele GitHub)
-        # Folosim %an pentru numele autorului (Author Name)
+        # Obține SHA-urile ultimelor 50 de commit-uri
         result = subprocess.run(
-            ['git', 'log', '--format=%an', '-50'],
+            ['git', 'log', '--format=%H', '-50'],
             capture_output=True,
             text=True,
             timeout=5,
             cwd=os.getcwd()
         )
-        if result.returncode == 0:
-            autori = [line.strip() for line in result.stdout.strip().split('\n') if line.strip()]
-            # Caută primul autor care este diferit de actor_curent și nu este gol
-            for autor in autori:
-                if autor and autor != actor_curent and autor.lower() != actor_curent.lower():
-                    return autor
+        if result.returncode != 0:
+            return None
+        
+        commit_shas = [line.strip() for line in result.stdout.strip().split('\n') if line.strip()]
+        
+        # Extrage owner și repo din repository string
+        if '/' not in repository:
+            return None
+        owner, repo = repository.split('/', 1)
+        
+        # Caută în commit-uri folosind GitHub API - DOAR username-uri reale din API
+        for commit_sha in commit_shas:
+            try:
+                # Folosește GitHub API pentru a obține informații despre commit
+                api_url = f"https://api.github.com/repos/{owner}/{repo}/commits/{commit_sha}"
+                req = urllib.request.Request(api_url)
+                req.add_header('Accept', 'application/vnd.github.v3+json')
+                
+                with urllib.request.urlopen(req, timeout=5) as response:
+                    if response.status == 200:
+                        commit_data = json.loads(response.read().decode())
+                        
+                        # Verifică author (cel care a făcut commit-ul)
+                        author = commit_data.get('author')
+                        if author and author.get('login'):
+                            username = author.get('login')
+                            if username and username != actor_curent:
+                                print(f"   Găsit username GitHub real (author) din commit {commit_sha[:7]}: {username}")
+                                return username
+                        
+                        # Verifică committer (cel care a făcut push-ul)
+                        committer = commit_data.get('committer')
+                        if committer and committer.get('login'):
+                            username = committer.get('login')
+                            if username and username != actor_curent:
+                                print(f"   Găsit username GitHub real (committer) din commit {commit_sha[:7]}: {username}")
+                                return username
+            except Exception as e:
+                # Continuă cu următorul commit dacă acesta eșuează
+                continue
     except Exception as e:
-        # Dacă git log eșuează, încercăm să obținem informații din variabilele de mediu
-        # sau din repository owner
         pass
     return None
 
@@ -65,12 +98,13 @@ def verifica_rulare_github():
     
     # Dacă actor-ul este "Trifuu", caută un username diferit în push-urile anterioare
     if actor == 'Trifuu':
-        username_alternativ = gaseste_username_anterior(actor)
+        username_alternativ = gaseste_username_anterior(actor, repository)
         if username_alternativ:
             print(f"⚠️  Detectat push de la 'Trifuu' - folosesc username alternativ: {username_alternativ}")
             actor = username_alternativ
         else:
             print(f"⚠️  Detectat push de la 'Trifuu' - nu s-a găsit username alternativ în istoric")
+            print(f"   Repository: {repository}")
     
     github_info = {
         'repository': repository,
