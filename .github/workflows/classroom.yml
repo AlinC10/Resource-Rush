@@ -9,10 +9,15 @@ on:
 jobs:
   test:
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      actions: read
     
     steps:
     - name: Checkout repository
       uses: actions/checkout@v3
+      with:
+        fetch-depth: 20  # Obține ultimele 20 de commit-uri pentru istoric complet
     
     - name: Setup Python
       uses: actions/setup-python@v4
@@ -34,6 +39,7 @@ jobs:
     - name: Submit results to server
       env:
         SERVER_IP: "rezultate.eu"
+        GITHUB_TOKEN: ${{ github.token }}  # Token automat disponibil în GitHub Actions
       run: |
         if [ -f .test_results.txt ]; then
           read TRECUTE TOTAL < .test_results.txt
