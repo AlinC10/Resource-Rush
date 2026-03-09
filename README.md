@@ -1,6 +1,4 @@
-# Tema 3 POO
-- **Nume:** Calcan-Alin-Cristian
-- **Grupa:** 321AB
+# Resource Rush
 - **OS:** WSL Ubuntu
 - **IDE:** Visual Studio Code
 
